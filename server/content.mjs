@@ -80,6 +80,18 @@ export function validateItem(collection, value) {
     if (!/^[\w-]{1,100}$/.test(member.id) || !member.name || !member.role || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(member.email)) throw new Error('Provide a name, role and valid email.');
     if (!validImage(value.photoUrl)) throw new Error('Choose a valid portrait image.');
     member.photoUrl = value.photoUrl;
+    if (value.photoZoom !== undefined) {
+      if (typeof value.photoZoom !== 'number' || !Number.isFinite(value.photoZoom) || value.photoZoom < 1 || value.photoZoom > 2) throw new Error('Choose a portrait zoom between 1 and 2.');
+      member.photoZoom = value.photoZoom;
+    }
+    if (value.photoOffsetX !== undefined) {
+      if (typeof value.photoOffsetX !== 'number' || !Number.isFinite(value.photoOffsetX) || value.photoOffsetX < -30 || value.photoOffsetX > 30) throw new Error('Choose a horizontal portrait position between -30 and 30.');
+      member.photoOffsetX = value.photoOffsetX;
+    }
+    if (value.photoOffsetY !== undefined) {
+      if (typeof value.photoOffsetY !== 'number' || !Number.isFinite(value.photoOffsetY) || value.photoOffsetY < -30 || value.photoOffsetY > 30) throw new Error('Choose a portrait position between -30 and 30.');
+      member.photoOffsetY = value.photoOffsetY;
+    }
     for (const key of ['languages', 'specialties']) {
       if (!Array.isArray(value[key]) || value[key].length > 30 || value[key].some(text => typeof text !== 'string' || text.length > 200)) throw new Error(`Check ${key}.`);
       member[key] = value[key];

@@ -211,6 +211,7 @@
 .public-site .property-card-footer svg,
 .public-site .editorial-card svg,
 .public-site .team-card a svg { transition: transform 350ms var(--ease-out); }
+.team-portrait-image { transform: translate(var(--portrait-x, 0%), var(--portrait-y, 0%)) scale(var(--portrait-scale, 1)); transform-origin: center center; transition: transform 750ms var(--ease-out); }
 .public-site .card-action { transition: color 250ms, background-color 250ms, border-color 250ms; }
 .public-site .editorial-card:focus-visible .card-action { background: white; color: black; }
 .public-site button:active:not(:disabled) { scale: .99; }
@@ -331,6 +332,8 @@
   .public-site .property-card:hover img,
   .public-site .editorial-card:hover img,
   .public-site .team-card:hover img { transform: scale(1.035); }
+  .public-site .team-card:hover .team-portrait-image,
+  .public-site .home-team-person:hover .team-portrait-image { transform: translate(var(--portrait-x, 0%), var(--portrait-y, 0%)) scale(calc(var(--portrait-scale, 1) * 1.035)); }
   .public-site .property-card:hover .property-card-footer svg,
   .public-site .editorial-card:hover svg { transform: translate(2px,-2px); }
   .public-site .team-card a:hover svg { transform: translateY(-2px); }

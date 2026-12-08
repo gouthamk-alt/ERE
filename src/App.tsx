@@ -26,6 +26,7 @@ import {
   BlogPost,
 } from './data/initialData';
 import { PropertyImage } from './components/PropertyImage';
+import { TeamPortrait } from './components/TeamPortrait';
 import { PropertyCard } from './components/PropertyCard';
 import { PropertyDetailModal } from './components/PropertyDetailModal';
 import { TeamMemberProfile } from './components/TeamMemberProfile';
@@ -904,7 +905,7 @@ export default function App() {
                   {teamMembers.slice(0, 4).map((member) => (
                     <button type="button" key={member.id} onClick={() => openTeamMember(member.id)} aria-label={`View ${member.name}’s profile`} className="home-team-person text-left cursor-pointer group">
                       <div className="aspect-4/5 bg-black overflow-hidden">
-                        <PropertyImage src={member.photoUrl} alt={member.name} className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105" />
+                        <TeamPortrait member={member} />
                       </div>
                       <div className="pt-4">
                         <h3 className="font-cormorant text-2xl sm:text-3xl">{member.name}</h3>
@@ -1287,12 +1288,8 @@ export default function App() {
                   className="team-card bg-transparent flex flex-col h-full overflow-hidden"
                 >
                   <button type="button" onClick={() => openTeamMember(member.id)} aria-label={`View ${member.name}’s profile`} className="team-profile-link text-left flex-1 cursor-pointer">
-                  <div className="relative min-h-[384px] w-full overflow-hidden bg-black">
-                    <PropertyImage
-                      src={member.photoUrl}
-                      alt={member.name}
-                      className="w-full h-full object-cover object-top absolute inset-0"
-                    />
+                  <div className="relative aspect-square w-full overflow-hidden bg-black">
+                    <TeamPortrait member={member} className="absolute inset-0" />
                   </div>
                   <div className="pt-6">
                     <div>

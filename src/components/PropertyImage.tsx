@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, type CSSProperties } from 'react';
 import { Building2 } from 'lucide-react';
 
 interface PropertyImageProps {
@@ -6,6 +6,7 @@ interface PropertyImageProps {
   alt: string;
   className?: string;
   fallbackLabel?: string;
+  style?: CSSProperties;
 }
 
 export const PropertyImage: React.FC<PropertyImageProps> = ({
@@ -13,6 +14,7 @@ export const PropertyImage: React.FC<PropertyImageProps> = ({
   alt,
   className = 'w-full h-full object-cover',
   fallbackLabel = 'Exceptional Real Estate',
+  style,
 }) => {
   const [hasError, setHasError] = useState(false);
   useEffect(() => setHasError(false), [src]);
@@ -42,6 +44,7 @@ export const PropertyImage: React.FC<PropertyImageProps> = ({
       referrerPolicy="no-referrer"
       onError={() => setHasError(true)}
       className={className}
+      style={style}
     />
   );
 };

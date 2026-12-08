@@ -39,6 +39,17 @@ test('all existing listings and articles pass the publication schema', () => {
   for (const collection of ['listings', 'blogPosts']) for (const item of initialContent[collection]) validateItem(collection, item);
 });
 
+test('team portrait framing is saved and constrained', () => {
+  const member = initialContent.teamMembers[0];
+  const adjusted = validateItem('teamMembers', { ...member, photoZoom: 1.25, photoOffsetX: 5, photoOffsetY: -8 });
+  assert.equal(adjusted.photoZoom, 1.25);
+  assert.equal(adjusted.photoOffsetX, 5);
+  assert.equal(adjusted.photoOffsetY, -8);
+  assert.throws(() => validateItem('teamMembers', { ...member, photoZoom: 4 }), /portrait zoom/);
+  assert.throws(() => validateItem('teamMembers', { ...member, photoOffsetY: -90 }), /portrait position/);
+  assert.throws(() => validateItem('teamMembers', { ...member, photoOffsetX: 90 }), /horizontal portrait position/);
+});
+
 test('under contract is a valid editable listing status', () => {
   const property = initialContent.listings[0];
   assert.equal(validateItem('listings', { ...property, status: 'Under Contract' }).status, 'Under Contract');

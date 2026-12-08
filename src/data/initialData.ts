@@ -42,6 +42,9 @@ export interface TeamMember {
   phone: string;
   email: string;
   photoUrl: string;
+  photoZoom?: number;
+  photoOffsetX?: number;
+  photoOffsetY?: number;
   languages: string[];
   specialties: string[];
   bio: string;

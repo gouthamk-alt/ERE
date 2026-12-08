@@ -2,7 +2,7 @@ import { useState, useRef } from 'react';
 import { Mail, Phone } from 'lucide-react';
 import { PropertyListing, TeamMember } from '../data/initialData';
 import { PropertyCard } from './PropertyCard';
-import { PropertyImage } from './PropertyImage';
+import { TeamPortrait } from './TeamPortrait';
 import type { SubmitEnquiry, EnquiryReceipt } from '../enquiries';
 import { EnquiryConfirmation } from './EnquiryConfirmation';
 import { EnquirySpamField } from './EnquirySpamField';
@@ -57,8 +57,8 @@ export function TeamMemberProfile({ member, listings, onBack, onSelectProperty, 
           Back to our team
         </button>
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-16 items-start">
-          <div className="md:col-span-5 bg-black overflow-hidden">
-            <PropertyImage src={member.photoUrl} alt={member.name} className="w-full aspect-4/5 object-cover object-top" />
+          <div className="md:col-span-5 bg-black overflow-hidden aspect-4/5 relative">
+            <TeamPortrait member={member} className="absolute inset-0" />
           </div>
           <div className="md:col-span-7 space-y-7 md:py-6">
             <div>
