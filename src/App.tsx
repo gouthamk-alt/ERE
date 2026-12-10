@@ -28,6 +28,7 @@ import {
 import { PropertyImage } from './components/PropertyImage';
 import { TeamPortrait } from './components/TeamPortrait';
 import { PropertyCard } from './components/PropertyCard';
+import { publicListings } from './publicListings';
 import { PropertyDetailModal } from './components/PropertyDetailModal';
 import { TeamMemberProfile } from './components/TeamMemberProfile';
 import { Careers } from './components/Careers';
@@ -271,7 +272,7 @@ export default function App() {
 
   // Filtered Listings
   const filteredListings = useMemo(() => {
-    return listings.filter((item) => {
+    return publicListings(listings).filter((item) => {
       if (item.status === 'Off-Market') return false;
       if (selectedCategory === 'ALL' && ['Sold', 'Leased'].includes(item.status)) return false;
       if (selectedCategory !== 'ALL' && item.category !== selectedCategory) {

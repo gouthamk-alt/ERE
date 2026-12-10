@@ -34,6 +34,7 @@ import { ContentBackups } from './ContentBackups';
 import { ContactsAdmin } from './ContactsAdmin';
 import { NewslettersAdmin } from './NewslettersAdmin';
 import { TestimonialsAdmin } from './TestimonialsAdmin';
+import { IgniteImport } from './IgniteImport';
 import type { Testimonial } from '../testimonials';
 import { downloadBrowserBackup, type LegacyContent } from '../legacyContent';
 
@@ -584,6 +585,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           {/* =============================================================== */}
           {activeSection === 'inventory' && (
             <div className="space-y-6 max-w-[1200px] mx-auto">
+              <IgniteImport onRefreshContent={onRefreshContent} />
               {listings.length === 14 && listings.some(item => item.id === '6703339') && (
                 <div className="flex flex-wrap items-center justify-between gap-4 bg-black p-4 border border-white/30">
                   <p className="text-sm text-white/80">The prepared Zenu collection has 99 listings, including sold and leased history. Publishing saves a backup of the current listings.</p>

@@ -7,6 +7,7 @@ import { withContentBackups } from './content-backups.mjs';
 import zenuListings from '../staged/zenu-listings.json' with { type: 'json' };
 import zenuBaseline from '../staged/zenu-live-listings-baseline.json' with { type: 'json' };
 import reaListings from '../staged/rea-listings-preview.json' with { type: 'json' };
+import { prepareIgniteImport } from './ignite-import.mjs';
 
 export function migrateImageUrls(value) {
   if(typeof value==='string'){for(const [old,url] of Object.entries(imageMigration))value=value.split(old).join(url);return value;}
@@ -241,9 +242,20 @@ export function createContentHandler({ store, authorize, backups, autoPublishZen
       if (raw.length > 3000000) return json({ error: 'Content is too large.' }, 413);
       let input;
       try { input = JSON.parse(raw); } catch { return json({ error: 'Invalid request.' }, 400); }
-      if (!input || (input.action !== 'import' && input.action !== 'publishZenuImport' && !(input.action === 'reorder' && ['teamMembers', 'testimonials'].includes(input.collection)) && (!Object.hasOwn(fields, input.collection) || !['add', 'update', 'delete'].includes(input.action)))) return json({ error: 'Invalid content operation.' }, 400);
+      if (!input || (input.action !== 'import' && input.action !== 'publishZenuImport' && input.action !== 'previewIgniteImport' && input.action !== 'publishIgniteImport' && !(input.action === 'reorder' && ['teamMembers', 'testimonials'].includes(input.collection)) && (!Object.hasOwn(fields, input.collection) || !['add', 'update', 'delete'].includes(input.action)))) return json({ error: 'Invalid content operation.' }, 400);
       const entry = await read();
       if (typeof input.revision !== 'string' || input.revision !== entry.etag) return json({ error: 'The website content changed in another session. Reload the latest content, review your edit and try again.', conflict: true }, 409);
+      if (input.action === 'previewIgniteImport' || input.action === 'publishIgniteImport') {
+        let prepared;
+        try { prepared = prepareIgniteImport(input.xml, entry.data.listings, entry.data.teamMembers, validateItem); }
+        catch (error) { return json({ error: error.message }, 400); }
+        if (input.action === 'previewIgniteImport') return json({ summary: prepared.summary, revision: entry.etag });
+        if (!input.confirmed || !prepared.summary.added.length && !prepared.summary.changed.length) return json({ error: 'Review the import before publishing.' }, 400);
+        const data = { ...entry.data, listings: prepared.listings };
+        if (JSON.stringify(data).length > 3000000) return json({ error: 'Website content is too large.' }, 413);
+        const result = await store.setJSON(KEY, data, { onlyIfMatch: entry.etag });
+        return result.modified ? json({ ...data, revision: result.etag, imported: prepared.summary }) : json({ error: 'Another edit was saved. Reload and review the import again.' }, 409);
+      }
       if (input.action === 'publishZenuImport') {
         if (canonical(entry.data.listings) === canonical(zenuListings)) return json({ ...entry.data, revision: entry.etag, alreadyImported: true });
         if (canonical(entry.data.listings) !== canonical(zenuBaseline)) return json({ error: 'Live listings have changed since the import was prepared. Review and reconcile them before publishing.', conflict: true }, 409);

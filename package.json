@@ -10,7 +10,7 @@
     "prebuild": "node scripts/build-server-deps.mjs",
     "dev": "node server/index.mjs",
     "start": "node --env-file-if-exists=.env.production server/production.mjs",
-    "test": "node --test server/auth.test.mjs server/content.test.mjs server/content-backups.test.mjs server/presentation.test.mjs server/enquiries.test.mjs server/microsoft-email.test.mjs server/admin-features.test.mjs server/brevo.test.mjs",
+    "test": "node --test server/auth.test.mjs server/content.test.mjs server/content-backups.test.mjs server/presentation.test.mjs server/enquiries.test.mjs server/microsoft-email.test.mjs server/admin-features.test.mjs server/brevo.test.mjs server/ignite-import.test.mjs && node --import tsx --test src/publicListings.test.ts",
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
@@ -19,6 +19,7 @@
   "dependencies": {
     "@google/genai": "^2.4.0",
     "@netlify/blobs": "^11.1.9",
+    "@xmldom/xmldom": "^0.8.15",
     "@tailwindcss/vite": "^4.3.3",
     "@tiptap/extension-image": "^3.35.0",
     "@tiptap/extension-table": "^3.35.0",

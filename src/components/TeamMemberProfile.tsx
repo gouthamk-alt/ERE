@@ -3,6 +3,7 @@ import { Mail, Phone } from 'lucide-react';
 import { PropertyListing, TeamMember } from '../data/initialData';
 import { PropertyCard } from './PropertyCard';
 import { TeamPortrait } from './TeamPortrait';
+import { publicListings } from '../publicListings';
 import type { SubmitEnquiry, EnquiryReceipt } from '../enquiries';
 import { EnquiryConfirmation } from './EnquiryConfirmation';
 import { EnquirySpamField } from './EnquirySpamField';
@@ -25,7 +26,7 @@ export function TeamMemberProfile({ member, listings, onBack, onSelectProperty, 
   const locked = useRef(false);
   const [receipt, setReceipt] = useState<EnquiryReceipt | null>(null);
   const [newsletterOptIn,setNewsletterOptIn]=useState(true);
-  const assigned = listings.filter((property) => property.status !== 'Off-Market' && (property.agentId === member.id || property.coAgentId === member.id));
+  const assigned = publicListings(listings).filter((property) => property.status !== 'Off-Market' && (property.agentId === member.id || property.coAgentId === member.id));
   const isPast = (property: PropertyListing) => ['Sold', 'Leased'].includes(property.status) || ['Sold', 'Leased'].includes(property.category);
   const current = assigned.filter((property) => !isPast(property));
   const past = assigned.filter(isPast);
