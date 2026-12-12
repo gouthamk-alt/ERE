@@ -94,32 +94,28 @@ const PRESET_IMAGES = [
 const EMPTY_LISTING_FORM: Omit<PropertyListing, 'id'> = {
   title: '',
   address: '',
-  suburb: 'Applecross',
+  suburb: '',
   state: 'WA',
-  postcode: '6153',
+  postcode: '',
   priceDisplay: '',
-  numericPrice: 950000,
+  numericPrice: 0,
   category: 'Residential Sale',
   status: 'Available',
   badgeText: 'Just Listed',
   propertyType: 'House',
-  bedrooms: 4,
-  bathrooms: 2,
-  carSpaces: 2,
-  landSizeSqm: 480,
-  buildingAreaSqm: 240,
-  imageUrl: '/assets/migrated/f0b1cfb1aafd52290743ef20-display.webp',
+  bedrooms: 0,
+  bathrooms: 0,
+  carSpaces: 0,
+  landSizeSqm: 0,
+  buildingAreaSqm: 0,
+  imageUrl: '',
   agentId: 'agent-wendy-chia',
-  coAgentId: 'agent-calvin-liew',
-  featured: true,
-  inspectionTime: 'Saturday 11:00 AM – 11:45 AM',
+  coAgentId: '',
+  featured: false,
+  inspectionTime: '',
   headline: '',
   description: '',
-  features: [
-    'Spacious open-plan living and dining zone',
-    'Stone kitchen benchtops with quality appliances',
-    'Secure double garage and landscaped courtyard',
-  ],
+  features: [],
   listedDate: new Date().toISOString().split('T')[0],
 };
 
@@ -233,10 +229,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const handleSaveListing = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!listingForm.title.trim() || !listingForm.address.trim() || !listingForm.priceDisplay.trim()) {
-      showToast('Please complete Street Title, Full Address, and Price Display.');
+    if (!listingForm.title.trim() || !listingForm.address.trim() || !listingForm.priceDisplay.trim() || !/^\d{4}$/.test(listingForm.postcode)) {
+      showToast('Please complete the street, full address, price and four-digit postcode.');
       return;
     }
+
+    const rent = listingForm.category === 'Residential Lease'
+      ? Number(listingForm.priceDisplay.match(/\$([\d,]+)/)?.[1].replace(/,/g, '') || 0)
+      : 0;
 
     const parsedFeatures = featuresText
       .split('\n')
@@ -247,7 +247,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       const updated: PropertyListing = {
         id: editingListingId,
         ...listingForm,
-        features: parsedFeatures.length > 0 ? parsedFeatures : ['Prime Western Australian property'],
+        numericPrice: rent || listingForm.numericPrice,
+        features: parsedFeatures,
       };
       if (!await onUpdateListing(updated)) return;
       showToast(`Updated listing: ${updated.title}`);
@@ -255,7 +256,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       const newListing: PropertyListing = {
         id: crypto.randomUUID(),
         ...listingForm,
-        features: parsedFeatures.length > 0 ? parsedFeatures : ['Prime Western Australian property'],
+        numericPrice: rent || listingForm.numericPrice,
+        features: parsedFeatures,
       };
       if (!await onAddListing(newListing)) return;
       showToast(`Published new listing: ${newListing.title}`);
@@ -802,7 +804,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
 
               <form onSubmit={handleSaveListing} className="mt-6 space-y-6">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                   <div>
                     <label className="block text-xs font-medium text-black mb-1">
                       Street Address Heading *
@@ -834,6 +836,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     />
                   </div>
                   <div>
+                    <label htmlFor="listing-postcode" className="block text-xs font-medium text-black mb-1">Postcode *</label>
+                    <input id="listing-postcode" type="text" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} required value={listingForm.postcode} onChange={e => setListingForm({ ...listingForm, postcode: e.target.value })} placeholder="e.g. 6004" className="zenu-input w-full" />
+                  </div>
+                  <div>
                     <label className="block text-xs font-medium text-black mb-1">
                       Full Address *
                     </label>
@@ -851,6 +857,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                  <div>
+                    <label htmlFor="listing-property-type" className="block text-xs font-medium text-black mb-1">Property Type</label>
+                    <select id="listing-property-type" value={listingForm.propertyType} onChange={e => setListingForm({ ...listingForm, propertyType: e.target.value as PropertyListing['propertyType'] })} className="zenu-input w-full">
+                      {['House', 'Apartment', 'Apartment / Penthouse', 'Unit', 'Townhouse', 'Vacant Land', 'Commercial Suite', 'Development Land', 'Industrial/Warehouse', 'Mixed Farming', 'Viticulture', 'Commercial Farming', 'Retail', 'Residential', 'Villa - Exclusive', 'Offices', 'Showrooms/Bulky Goods', 'Duplex Semi-detached'].map(type => <option key={type} value={type}>{type}</option>)}
+                    </select>
+                  </div>
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-medium text-black mb-1">
                       Price Display (Shown on Card Overlay) *
@@ -1022,6 +1034,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </option>
                       ))}
                     </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                  <div>
+                    <label htmlFor="listing-building-area" className="block text-xs font-medium text-black mb-1">Building (sqm)</label>
+                    <input id="listing-building-area" type="number" min={0} value={listingForm.buildingAreaSqm} onChange={e => setListingForm({ ...listingForm, buildingAreaSqm: Number(e.target.value) || 0 })} className="zenu-input w-full" />
+                  </div>
+                  <div>
+                    <label htmlFor="listing-inspection" className="block text-xs font-medium text-black mb-1">Inspection Time</label>
+                    <input id="listing-inspection" type="text" value={listingForm.inspectionTime} onChange={e => setListingForm({ ...listingForm, inspectionTime: e.target.value })} placeholder="Leave blank if none scheduled" className="zenu-input w-full" />
+                  </div>
+                  <div>
+                    <label htmlFor="listing-coagent" className="block text-xs font-medium text-black mb-1">Co-agent</label>
+                    <select id="listing-coagent" value={listingForm.coAgentId || ''} onChange={e => setListingForm({ ...listingForm, coAgentId: e.target.value })} className="zenu-input w-full">
+                      <option value="">None</option>
+                      {teamMembers.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="listing-date" className="block text-xs font-medium text-black mb-1">Listed Date</label>
+                    <input id="listing-date" type="date" value={listingForm.listedDate} onChange={e => setListingForm({ ...listingForm, listedDate: e.target.value })} className="zenu-input w-full" />
                   </div>
                 </div>
 
