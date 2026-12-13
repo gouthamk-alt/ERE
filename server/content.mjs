@@ -129,8 +129,10 @@ export function validateItem(collection, value) {
   if (collection === 'listings') {
     if (value.reaUrl !== undefined && value.reaUrl !== '') {
       let url;
-      try { url = new URL(value.reaUrl); } catch { throw new Error('Use a valid realestate.com.au listing link.'); }
-      if (typeof value.reaUrl !== 'string' || value.reaUrl.length > 2048 || url.protocol !== 'https:' || !['realestate.com.au', 'www.realestate.com.au'].includes(url.hostname) || url.username || url.password || url.port || !/^\/(?:property-[^/]+-)?\d+\/?$/.test(url.pathname)) throw new Error('Use an https://www.realestate.com.au/property-… listing link.');
+      try { url = new URL(value.reaUrl); } catch { throw new Error('Use a valid REA listing link.'); }
+      const residential = ['realestate.com.au', 'www.realestate.com.au'].includes(url.hostname) && /^\/(?:property-[^/]+-)?\d+\/?$/.test(url.pathname);
+      const commercial = ['realcommercial.com.au', 'www.realcommercial.com.au'].includes(url.hostname) && /^\/for-(?:lease|sale)\/property-[^/]+-\d+\/?$/.test(url.pathname);
+      if (typeof value.reaUrl !== 'string' || value.reaUrl.length > 2048 || url.protocol !== 'https:' || (!residential && !commercial) || url.username || url.password || url.port) throw new Error('Use a valid realestate.com.au or realcommercial.com.au listing link.');
       item.reaUrl = url.href;
     }
     for (const [key, allowed] of Object.entries({

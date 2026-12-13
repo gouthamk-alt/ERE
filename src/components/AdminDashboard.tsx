@@ -1103,9 +1103,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                 <div className="space-y-4 pt-4 border-t border-neutral-200">
                   <div>
-                    <label htmlFor="listing-rea-url" className="block text-xs font-medium text-black mb-1">realestate.com.au listing link (optional)</label>
-                    <input id="listing-rea-url" type="url" value={listingForm.reaUrl || ''} onChange={e => setListingForm({ ...listingForm, reaUrl: e.target.value.trim() })} placeholder="https://www.realestate.com.au/property-…" className="zenu-input w-full" />
-                    <p className="text-xs text-neutral-500 mt-2">Adds a “View on realestate.com.au” button to this property. Leave blank to hide it.</p>
+                    <label htmlFor="listing-rea-url" className="block text-xs font-medium text-black mb-1">REA listing link (optional)</label>
+                    <input id="listing-rea-url" type="url" value={listingForm.reaUrl || ''} onChange={e => setListingForm({ ...listingForm, reaUrl: e.target.value.trim() })} placeholder="https://www.realcommercial.com.au/for-lease/property-…" className="zenu-input w-full" />
+                    <p className="text-xs text-neutral-500 mt-2">Adds a link to the listing on realestate.com.au or realcommercial.com.au. Leave blank to hide it.</p>
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-black mb-1">

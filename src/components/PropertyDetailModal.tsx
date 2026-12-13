@@ -198,7 +198,7 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({
                 <p className="font-cormorant text-2xl sm:text-4xl font-normal text-white tabular-nums">
                   {displayPropertyPrice(property)}
                 </p>
-                {reaUrl && <a href={reaUrl} target="_blank" rel="noopener noreferrer" className="inline-block mt-4 text-sm text-white underline underline-offset-4 hover:text-white/70 transition-colors">View on realestate.com.au<span className="sr-only"> (opens in a new tab)</span></a>}
+                {reaUrl && <a href={reaUrl} target="_blank" rel="noopener noreferrer" className="inline-block mt-4 text-sm text-white underline underline-offset-4 hover:text-white/70 transition-colors">View on {new URL(reaUrl).hostname.replace(/^www\./, '')}<span className="sr-only"> (opens in a new tab)</span></a>}
               </div>
             </div>
           </div>

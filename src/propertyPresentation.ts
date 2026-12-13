@@ -8,7 +8,9 @@ export function reaListingUrl(value?: string) {
   if (!value) return null;
   try {
     const url = new URL(value);
-    return url.protocol === 'https:' && ['realestate.com.au', 'www.realestate.com.au'].includes(url.hostname) && !url.username && !url.password && !url.port && /^\/(?:property-[^/]+-)?\d+\/?$/.test(url.pathname) ? url.href : null;
+    const residential = ['realestate.com.au', 'www.realestate.com.au'].includes(url.hostname) && /^\/(?:property-[^/]+-)?\d+\/?$/.test(url.pathname);
+    const commercial = ['realcommercial.com.au', 'www.realcommercial.com.au'].includes(url.hostname) && /^\/for-(?:lease|sale)\/property-[^/]+-\d+\/?$/.test(url.pathname);
+    return url.protocol === 'https:' && (residential || commercial) && !url.username && !url.password && !url.port ? url.href : null;
   } catch { return null; }
 }
 
