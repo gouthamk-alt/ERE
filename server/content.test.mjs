@@ -62,6 +62,7 @@ test('optional REA listing links persist while unsafe or unrelated URLs are reje
   assert.equal(validateItem('listings', { ...property, reaUrl: 'https://www.realestate.com.au/151625476' }).reaUrl, 'https://www.realestate.com.au/151625476');
   const commercialUrl = 'https://www.realcommercial.com.au/for-lease/property-1-69-milligan-street-perth-wa-6000-505296852';
   assert.equal(validateItem('listings', { ...property, reaUrl: commercialUrl }).reaUrl, commercialUrl);
+  assert.equal(validateItem('listings', { ...property, reaUrl: 'https://www.realcommercial.com.au/property-505296852' }).reaUrl, 'https://www.realcommercial.com.au/property-505296852');
   assert.equal(validateItem('listings', { ...property, reaUrl: '' }).reaUrl, undefined);
   for (const value of ['javascript:alert(1)', 'https://realestate.com.au.evil.example/property-house-wa-test-123', 'https://example.com/property-house-wa-test-123', 'https://user:pass@realestate.com.au/property-house-wa-test-123', 'http://realestate.com.au/property-house-wa-test-123', 'https://www.realestate.com.au/', 'https://www.realestate.com.au:444/property-house-wa-test-123', 'https://www.realcommercial.com.au/for-lease/', 'https://www.realcommercial.com.au/for-lease/property-test-abc']) {
     assert.throws(() => validateItem('listings', { ...property, reaUrl: value }), /listing link/);

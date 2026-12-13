@@ -131,7 +131,7 @@ export function validateItem(collection, value) {
       let url;
       try { url = new URL(value.reaUrl); } catch { throw new Error('Use a valid REA listing link.'); }
       const residential = ['realestate.com.au', 'www.realestate.com.au'].includes(url.hostname) && /^\/(?:property-[^/]+-)?\d+\/?$/.test(url.pathname);
-      const commercial = ['realcommercial.com.au', 'www.realcommercial.com.au'].includes(url.hostname) && /^\/for-(?:lease|sale)\/property-[^/]+-\d+\/?$/.test(url.pathname);
+      const commercial = ['realcommercial.com.au', 'www.realcommercial.com.au'].includes(url.hostname) && (/^\/for-(?:lease|sale)\/property-[^/]+-\d+\/?$/.test(url.pathname) || /^\/property-\d+\/?$/.test(url.pathname));
       if (typeof value.reaUrl !== 'string' || value.reaUrl.length > 2048 || url.protocol !== 'https:' || (!residential && !commercial) || url.username || url.password || url.port) throw new Error('Use a valid realestate.com.au or realcommercial.com.au listing link.');
       item.reaUrl = url.href;
     }

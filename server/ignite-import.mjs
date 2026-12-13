@@ -5,6 +5,7 @@ const child = (node, name) => children(node).find(item => item.tagName === name)
 const value = (node, name) => child(node, name)?.textContent?.trim() || '';
 const number = text => Number.parseFloat(String(text || '').replace(/,/g, '')) || 0;
 const kind = node => node.tagName === 'rental' ? 'lease' : node.tagName === 'commercial' ? 'commercial' : 'sale';
+const commercialType = node => child(node, 'commercialListingType')?.getAttribute('value') || '';
 const listingIdOf = item => item.reaUrl?.match(/\d+\/?$/)?.[0]?.replace('/', '');
 const capitalize = text => /^[A-Z\s&'-]+$/.test(text) ? text.toLowerCase().replace(/\b\w/g, letter => letter.toUpperCase()) : text;
 const active = status => ['Available', 'Under Offer', 'Under Contract'].includes(status);
@@ -30,6 +31,7 @@ function addressOf(node) {
 }
 
 function categoryOf(node, status) {
+  if (kind(node) === 'commercial') return 'Commercial';
   if (status === 'Sold') return 'Sold';
   if (status === 'Leased') return 'Leased';
   return kind(node) === 'lease' ? 'Residential Lease' : 'Residential Sale';
@@ -37,7 +39,23 @@ function categoryOf(node, status) {
 
 function badgeOf(node, status) {
   if (status !== 'Available') return status;
+  if (kind(node) === 'commercial') return commercialType(node) === 'Both' ? 'For Sale or Lease' : commercialType(node) === 'Sale' ? 'For Sale' : 'For Lease';
   return kind(node) === 'lease' ? 'For Lease' : 'For Sale';
+}
+
+function propertyTypeOf(node) {
+  if (kind(node) === 'commercial') {
+    const category = child(node, 'commercialCategory')?.getAttribute('name');
+    return ['Retail', 'Offices', 'Industrial/Warehouse', 'Showrooms/Bulky Goods'].includes(category) ? category : 'Commercial Suite';
+  }
+  if (node.tagName === 'land') return 'Vacant Land';
+  if (node.tagName === 'rural') return 'Mixed Farming';
+  return ({ House: 'House', Apartment: 'Apartment', Unit: 'Unit', Townhouse: 'Townhouse' })[child(node, 'category')?.getAttribute('name')] || 'Residential';
+}
+
+function areaOf(node) {
+  const area = child(node, 'area');
+  return child(area, 'range') ? 0 : number(area?.textContent);
 }
 
 export function prepareIgniteImport(xmlText, currentListings, teamMembers, validateItem) {
@@ -54,9 +72,10 @@ export function prepareIgniteImport(xmlText, currentListings, teamMembers, valid
   const used = new Set();
   const sourceIds = new Set();
   const additions = [], changes = [], warnings = [];
+  let skippedOffMarketCommercial = 0;
   const next = [...currentListings];
   for (const node of records) {
-    if (kind(node) === 'commercial') continue; // Commercial stock is separately managed.
+    const commercial = kind(node) === 'commercial';
     const listingId = value(node, 'listingId');
     if (listingId === '445716336' && /grest easter/i.test(value(child(node, 'address'), 'street'))) {
       warnings.push('308/239 Grest Easter Hwy: address and suburb conflict with the existing catalogue. Correct it in Ignite before importing.');
@@ -72,17 +91,26 @@ export function prepareIgniteImport(xmlText, currentListings, teamMembers, valid
     const category = categoryOf(node, status);
     const rental = kind(node) === 'lease';
     const rent = number(value(node, 'rent'));
-    const priceDisplay = rental ? rent ? `$${rent.toLocaleString('en-AU')} per week` : 'Contact Agent' : value(node, 'priceView') || 'Contact Agent';
-    const reaUrl = `https://www.realestate.com.au/${listingId}`;
+    const priceView = value(node, 'priceView');
+    const priceDisplay = rental ? rent ? `$${rent.toLocaleString('en-AU')} per week` : 'Contact Agent' : priceView || 'Contact Agent';
+    const reaUrl = commercial ? `https://www.realcommercial.com.au/property-${listingId}` : `https://www.realestate.com.au/${listingId}`;
     if (existing) {
-      const updated = validateItem('listings', { ...existing, status, category, priceDisplay, badgeText: badgeOf(node, status), reaUrl });
+      const updated = validateItem('listings', { ...existing, status, category, priceDisplay: commercial && (!priceView || !active(status)) ? existing.priceDisplay : priceDisplay, badgeText: badgeOf(node, status), reaUrl: commercial && existing.reaUrl?.includes('realcommercial.com.au') ? existing.reaUrl : reaUrl });
       if (JSON.stringify(updated) !== JSON.stringify(existing)) {
         next[next.findIndex(item => item.id === existing.id)] = updated;
         changes.push({ id: existing.id, address: existing.address, from: existing.status, to: status, priceDisplay: updated.priceDisplay });
       }
       continue;
     }
+    if (commercial && status === 'Off-Market') {
+      skippedOffMarketCommercial++;
+      continue;
+    }
     const address = addressOf(node);
+    if (commercial && currentListings.some(item => item.category === 'Commercial' && item.address.toLowerCase() === address.address.toLowerCase())) {
+      warnings.push(`${address.address}: a commercial listing already exists at this address but its REA ID does not match. Review it manually to avoid a duplicate.`);
+      continue;
+    }
     const photoUrls = children(child(node, 'objects')).filter(item => item.tagName === 'img').map(item => item.getAttribute('url') || '').filter(url => /^https?:\/\/i2\.au\.reastatic\.net\//i.test(url)).slice(0, 100).map(url => url.replace(/^http:/, 'https:'));
     const agentNames = children(node).filter(item => item.tagName === 'listingAgent').map(item => value(item, 'name').toLowerCase());
     const matchedAgents = agentNames.map(name => agentByName.get(name)).filter(Boolean);
@@ -94,10 +122,10 @@ export function prepareIgniteImport(xmlText, currentListings, teamMembers, valid
     const newId = byId.has(uniqueId) || additions.some(item => item.id === uniqueId) ? `${uniqueId}-${listingId}` : uniqueId;
     const item = validateItem('listings', {
       id: newId, ...address, priceDisplay, numericPrice: 0, category, status, badgeText: badgeOf(node, status),
-      propertyType: node.tagName === 'land' ? 'Vacant Land' : node.tagName === 'rural' ? 'Mixed Farming' : ({ House: 'House', Apartment: 'Apartment', Unit: 'Unit', Townhouse: 'Townhouse' })[child(node, 'category')?.getAttribute('name')] || 'Residential',
+      propertyType: propertyTypeOf(node),
       bedrooms: number(value(feature, 'bedrooms')), bathrooms: number(value(feature, 'bathrooms')),
       carSpaces: number(value(feature, 'garages')) + number(value(feature, 'carports')) + number(value(feature, 'openSpaces')),
-      landSizeSqm: number(value(child(node, 'landDetails'), 'area')), buildingAreaSqm: number(value(child(node, 'buildingDetails'), 'area')),
+      landSizeSqm: areaOf(child(node, 'landDetails')), buildingAreaSqm: areaOf(child(node, 'buildingDetails')),
       imageUrl: photoUrls[0] || '', galleryUrls: photoUrls, agentId, ...(matchedAgents[1] ? { coAgentId: matchedAgents[1] } : {}),
       featured: false, inspectionTime: '', headline: value(node, 'headline') || address.title,
       description: value(node, 'description'), features: [], listedDate: '', reaUrl,
@@ -106,7 +134,10 @@ export function prepareIgniteImport(xmlText, currentListings, teamMembers, valid
     next.push(item);
   }
   if (next.length > 1000) throw new Error('The combined catalogue exceeds the website limit.');
-  const missing = currentListings.filter(item => !used.has(item.id) && item.reaUrl && item.category !== 'Commercial' && active(item.status)).map(item => item.address);
+  if (skippedOffMarketCommercial) warnings.push(`${skippedOffMarketCommercial} off-market commercial records were left out of the new listings.`);
+  const unlinkedCommercial = currentListings.filter(item => item.category === 'Commercial' && !used.has(item.id) && !item.reaUrl && active(item.status));
+  if (unlinkedCommercial.length) warnings.push(`${unlinkedCommercial.length} current website commercial listings have no REA ID to match against the export. They remain unchanged for manual review.`);
+  const missing = currentListings.filter(item => !used.has(item.id) && item.reaUrl && active(item.status)).map(item => item.address);
   if (missing.length) warnings.push(`${missing.length} current website listings are absent from this export. They will remain unchanged for review.`);
   if (additions.some(item => item.imageUrl.startsWith('https://'))) warnings.push('Photos for new listings load from REA until copied into the website media library.');
   return { listings: next, summary: { sourceCount: records.length, added: additions.map(item => ({ id: item.id, address: item.address, status: item.status })), changed: changes, missing, warnings } };

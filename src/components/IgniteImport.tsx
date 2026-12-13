@@ -51,7 +51,7 @@ export function IgniteImport({ onRefreshContent }: { onRefreshContent: () => Pro
   return <section className="border border-white/25 bg-black p-5 space-y-4">
     <div>
       <h2 className="text-lg font-bold">Import Ignite listings</h2>
-      <p className="text-sm text-white/70 mt-1">Export Listings from Ignite, then choose the XML file here. Review changes before they go live. Commercial listings remain separately managed.</p>
+      <p className="text-sm text-white/70 mt-1">Export Listings from Ignite, then choose the XML file here. Review residential and commercial changes before they go live. New off-market commercial records are skipped.</p>
       <p className="text-sm text-white/55 mt-2">Automatic updates can be connected after REA grants Listing Export API access to this website and the agency authorises it in Ignite.</p>
     </div>
     <div className="flex flex-wrap items-center gap-3">
