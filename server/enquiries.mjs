@@ -1,13 +1,19 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
 const TO = 'sales@exceptionalrealestate.com.au';
+const WENDY = 'wendy@exceptionalrealestate.com.au';
 const HOUR = 3600000;
 const json = (body, status = 200, headers = {}) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
 const hash = value => createHash('sha256').update(value).digest('hex');
 const date = milliseconds => new Date(milliseconds).toISOString().slice(0, 10);
 
-export const notificationTitle = record => record.enquiry.type === 'Free Appraisal' ? 'Appraisal Request' : record.enquiry.type;
+export const notificationTitle = record => ['development:riva-como', 'development:the-terraces'].includes(record.enquiry.propertyId)
+  ? `Development Enquiry: ${record.enquiry.propertyTitle}`
+  : record.enquiry.type === 'Free Appraisal' ? 'Appraisal Request' : record.enquiry.type;
 export const notificationSubject = record => `${notificationTitle(record)}${record.enquiry.type === 'Career Application' ? ' — Sales Executive' : ''} — ${record.reference}`;
+export const notificationRecipients = record => ['development:riva-como', 'development:the-terraces'].includes(record.enquiry.propertyId)
+  ? [TO, WENDY]
+  : [TO];
 const CV_LIMIT = 2 * 1024 * 1024;
 export function validateCareerCv(value) {
   if (value === undefined || value === null) return undefined;
@@ -76,7 +82,7 @@ export function createEmailSender({ apiKey, from, enabled = false, fetcher = fet
       const response = await fetcher('https://api.resend.com/emails', {
         method: 'POST', signal: AbortSignal.timeout(8000),
         headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'Idempotency-Key': `ere-enquiry/${record.id}` },
-        body: JSON.stringify({ from, to: [TO], reply_to: e.email, subject: notificationSubject(record), text, ...(e.cv?{attachments:[{filename:e.cv.name,content:e.cv.base64}]}:{}) }),
+        body: JSON.stringify({ from, to: notificationRecipients(record), reply_to: e.email, subject: notificationSubject(record), text, ...(e.cv?{attachments:[{filename:e.cv.name,content:e.cv.base64}]}:{}) }),
       });
       if (!response.ok) throw new Error('Email provider unavailable');
       const data = await response.json();

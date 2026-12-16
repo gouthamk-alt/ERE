@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { createEnquiryService, createEmailSender, notificationSubject, notificationText, submittedTime, validateCareerCv } from './enquiries.mjs';
+import { createEnquiryService, createEmailSender, notificationSubject, notificationText, notificationRecipients, submittedTime, validateCareerCv } from './enquiries.mjs';
 import { createLocalEnquiryStore } from './local-enquiry-store.mjs';
 
 const fixed = Date.parse('2026-11-20T08:00:00Z');
@@ -48,6 +48,13 @@ test('notification labels and submitted date use readable Perth time without cha
   for(const type of ['Property Enquiry','Inspection Registration','General Contact']){
     assert.equal(notificationSubject({...record,enquiry:{...record.enquiry,type}}),`${type} — ERE-EXAMPLE`);
   }
+});
+
+test('featured development enquiries name the project and notify Wendy and sales', () => {
+  const record = { reference: 'ERE-EXAMPLE', enquiry: { type: 'Property Enquiry', propertyId: 'development:riva-como', propertyTitle: 'Riva Como' } };
+  assert.equal(notificationSubject(record), 'Development Enquiry: Riva Como — ERE-EXAMPLE');
+  assert.deepEqual(notificationRecipients(record), ['sales@exceptionalrealestate.com.au', 'wendy@exceptionalrealestate.com.au']);
+  assert.deepEqual(notificationRecipients({ ...record, enquiry: { ...record.enquiry, propertyId: 'ordinary-listing' } }), ['sales@exceptionalrealestate.com.au']);
 });
 
 test('career applications require a nonempty resume and valid experience on the dedicated route',async()=>{

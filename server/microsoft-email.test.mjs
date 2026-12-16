@@ -145,6 +145,21 @@ test('Graph sends only to sales@, sets visitor Reply-To, saves Sent Items and tr
   assert.match(body.message.body.content,/AWST \(Perth\)/);
 });
 
+test('Graph copies Wendy on featured development enquiries', async () => {
+  const t = setup(); await t.complete(await t.begin());
+  const sender = await t.connection.sender();
+  const record = fixture();
+  record.enquiry = { ...record.enquiry, type: 'Property Enquiry', propertyId: 'development:the-terraces', propertyTitle: 'The Terraces', agentName: 'Wendy Chia' };
+  await sender.send(record);
+  const send = t.calls.find(call => call.url.endsWith('/sendMail'));
+  const body = JSON.parse(send.body);
+  assert.deepEqual(body.message.toRecipients, [
+    { emailAddress: { address: SALES_MAILBOX } },
+    { emailAddress: { address: 'wendy@exceptionalrealestate.com.au' } },
+  ]);
+  assert.match(body.message.subject, /^Development Enquiry: The Terraces/);
+});
+
 test('Graph career notification carries the private PDF résumé as an attachment',async()=>{
   const t=setup();await t.complete(await t.begin());const sender=await t.connection.sender();
   const record=fixture();record.enquiry={...record.enquiry,type:'Career Application',role:'Sales Executive',experience:'1–2 years',cv:{name:'resume.pdf',type:'application/pdf',base64:Buffer.from('%PDF-1.4\nTest\n%%EOF').toString('base64')}};

@@ -42,6 +42,7 @@ import { EnquirySpamField } from './components/EnquirySpamField';
 import DOMPurify from 'dompurify';
 import { NewsletterOptIn } from './components/NewsletterOptIn';
 import { TestimonialsCarousel } from './components/TestimonialsCarousel';
+import { FeaturedDevelopmentsHome, FeaturedDevelopmentsPage } from './components/FeaturedDevelopments';
 
 const AdminDashboard = lazy(() => import('./components/AdminDashboard').then((module) => ({ default: module.AdminDashboard })));
 
@@ -53,7 +54,8 @@ type ActivePage =
   | 'team-profile'
   | 'careers'
   | 'videos'
-  | 'blog';
+  | 'blog'
+  | 'developments';
 
 const STORAGE_KEY_ENQUIRIES = 'exceptional_re_zenu_enquiries_v3';
 
@@ -74,6 +76,7 @@ export default function App() {
   });
 
   const [activePage, setActivePage] = useState<ActivePage>(() =>
+    /^\/developments\/?$/.test(window.location.pathname) ? 'developments' :
     new URLSearchParams(window.location.search).get('page') === 'appraisal' ? 'list-with-us' : 'home'
   );
   const [selectedTeamMemberId, setSelectedTeamMemberId] = useState<string | null>(null);
@@ -172,6 +175,11 @@ export default function App() {
   }, [enquiries]);
 
   const navigateTo = (page: ActivePage, categoryPreset?: 'ALL' | ListingCategory) => {
+    if (page === 'developments' && !/^\/developments\/?$/.test(window.location.pathname)) {
+      window.history.pushState({ page: 'developments' }, '', '/developments');
+    } else if (page !== 'developments' && /^\/developments\/?$/.test(window.location.pathname)) {
+      window.history.pushState({ page }, '', '/');
+    }
     if (categoryPreset) {
       setSelectedCategory(categoryPreset);
     }
@@ -184,6 +192,17 @@ export default function App() {
     setShowAdvancedHeroFilters(false);
     window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     window.requestAnimationFrame(() => document.querySelector<HTMLElement>('.page-content')?.focus({ preventScroll: true }));
+  };
+
+  useEffect(() => {
+    const onHistoryChange = () => setActivePage(/^\/developments\/?$/.test(window.location.pathname) ? 'developments' : 'home');
+    window.addEventListener('popstate', onHistoryChange);
+    return () => window.removeEventListener('popstate', onHistoryChange);
+  }, []);
+
+  const openDevelopments = (projectId?: string) => {
+    navigateTo('developments');
+    if (projectId) window.requestAnimationFrame(() => document.getElementById(projectId)?.scrollIntoView({ behavior: 'smooth' }));
   };
 
   const openBlogPost = (id: string) => {
@@ -539,6 +558,8 @@ export default function App() {
               Team
             </button>
 
+            <button type="button" onClick={() => openDevelopments()} className={`py-2 transition-colors cursor-pointer whitespace-nowrap ${activePage === 'developments' ? 'text-white font-medium' : 'text-white/90 hover:text-white'}`}>Developments</button>
+
             <button
               type="button"
               onClick={() => navigateTo('videos')}
@@ -627,6 +648,7 @@ export default function App() {
               >
                 Meet the Team
               </button>
+              <button type="button" onClick={() => openDevelopments()} className="text-left py-1 text-white">Featured Developments</button>
               <button
                 type="button"
                 onClick={() => navigateTo('videos')}
@@ -887,6 +909,8 @@ export default function App() {
                 </div>
               </div>
             </section>
+
+            <FeaturedDevelopmentsHome onExplore={openDevelopments} />
 
             {/* 3. Familiar faces, visible on the homepage. */}
             <section className="home-team bg-[#000000] pb-20 sm:pb-28 px-6">
@@ -1338,6 +1362,7 @@ export default function App() {
         {/* VIEW 5: PROPERTY VIDEOS                                             */}
         {/* =================================================================== */}
         {activePage === 'careers' && <Careers onSubmitEnquiry={handleAddEnquiry} />}
+        {activePage === 'developments' && <FeaturedDevelopmentsPage onBack={() => navigateTo('home')} onSubmitEnquiry={handleAddEnquiry} onReceipt={setEnquiryReceipt} />}
         {activePage === 'videos' && <VideoLibrary />}
 
         {/* =================================================================== */}
