@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 type Summary = {
   sourceCount: number;
@@ -9,12 +9,41 @@ type Summary = {
 };
 
 export function IgniteImport({ onRefreshContent }: { onRefreshContent: () => Promise<boolean> }) {
+  const [apiStatus, setApiStatus] = useState<{ configured: boolean; status: { at: string; outcome: string; sourceCount?: number; added?: number; updated?: number; missing?: number; message?: string } | null } | null>(null);
+  const [apiBusy, setApiBusy] = useState(false);
+  const [apiMessage, setApiMessage] = useState('');
+  const [apiSummary, setApiSummary] = useState<Summary | null>(null);
+  const [apiFingerprint, setApiFingerprint] = useState('');
   const [xml, setXml] = useState('');
   const [filename, setFilename] = useState('');
   const [summary, setSummary] = useState<Summary | null>(null);
   const [revision, setRevision] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+
+  async function loadApiStatus() {
+    const response = await fetch('/api/admin/rea-sync', { credentials: 'same-origin' });
+    if (response.ok) setApiStatus(await response.json());
+  }
+  useEffect(() => { void loadApiStatus(); }, []);
+
+  async function runApi(action: 'preview' | 'publish') {
+    setApiBusy(true); setApiMessage('');
+    try {
+      const response = await fetch('/api/admin/rea-sync', {
+        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, fingerprint: apiFingerprint }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'REA sync could not finish.');
+      setApiSummary(action === 'preview' ? result.summary : null);
+      setApiFingerprint(action === 'preview' ? result.fingerprint : '');
+      setApiMessage(action === 'publish' ? 'Listing updates saved. A content backup was created.' : 'Latest REA listings checked. Review the changes below.');
+      if (action === 'publish') await onRefreshContent();
+      await loadApiStatus();
+    } catch (error) { setApiFingerprint(''); setApiSummary(null); setApiMessage(error instanceof Error ? error.message : 'REA sync failed.'); }
+    finally { setApiBusy(false); }
+  }
 
   async function run(action: 'previewIgniteImport' | 'publishIgniteImport') {
     setBusy(true);
@@ -50,10 +79,23 @@ export function IgniteImport({ onRefreshContent }: { onRefreshContent: () => Pro
 
   return <section className="border border-white/25 bg-black p-5 space-y-4">
     <div>
-      <h2 className="text-lg font-bold">Import Ignite listings</h2>
-      <p className="text-sm text-white/70 mt-1">Export Listings from Ignite, then choose the XML file here. Review residential and commercial changes before they go live. New off-market commercial records are skipped.</p>
-      <p className="text-sm text-white/55 mt-2">Automatic updates can be connected after REA grants Listing Export API access to this website and the agency authorises it in Ignite.</p>
+      <h2 className="text-lg font-bold">REA listing updates</h2>
+      <p className="text-sm text-white/70 mt-1">Check the latest residential and commercial listings from REA, or upload an Ignite XML export below. New off-market commercial records are skipped.</p>
     </div>
+    <div className="border border-white/20 p-4 space-y-3 text-sm">
+      <h3 className="font-bold">Direct REA connection</h3>
+      <p className="text-white/70">{apiStatus?.configured ? 'Partner credentials are configured.' : 'Add the REA Partner Client ID and Client Secret to Netlify to connect.'} {apiStatus?.status ? `Last check: ${new Date(apiStatus.status.at).toLocaleString('en-AU')} (${apiStatus.status.outcome}).` : 'No automatic check has run yet.'}</p>
+      {apiStatus?.status?.message && <p className="text-white/70">{apiStatus.status.message}</p>}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={!apiStatus?.configured || apiBusy} onClick={() => void runApi('preview')} className="border border-white/50 px-4 py-2 disabled:opacity-50">{apiBusy ? 'Checking…' : 'Check REA now'}</button>
+        {apiSummary && (apiSummary.added.length > 0 || apiSummary.changed.length > 0) && <button type="button" disabled={apiBusy} onClick={() => void runApi('publish')} className="bg-white text-black px-4 py-2 font-semibold disabled:opacity-50">Sync reviewed changes</button>}
+      </div>
+      {apiMessage && <p role="status">{apiMessage}</p>}
+      {apiSummary && <p className="text-white/70">{apiSummary.sourceCount} REA records. {apiSummary.added.length} new. {apiSummary.changed.length} updated. {apiSummary.missing.length} absent from REA and left unchanged.</p>}
+      {apiSummary && (apiSummary.added.length > 0 || apiSummary.changed.length > 0) && <details><summary className="cursor-pointer">Review listing changes</summary><ul className="mt-2 max-h-48 overflow-y-auto space-y-1 text-white/70">{apiSummary.added.map(item => <li key={item.id}>New: {item.address} ({item.status})</li>)}{apiSummary.changed.map(item => <li key={item.id}>{item.address}: {item.from} to {item.to}, {item.priceDisplay}</li>)}</ul></details>}
+      <p className="text-white/55">Daily automatic updates start only when REA_AUTO_SYNC is enabled in Netlify.</p>
+    </div>
+    <h3 className="text-sm font-bold">Upload an Ignite XML export</h3>
     <div className="flex flex-wrap items-center gap-3">
       <label className="cursor-pointer border border-white/50 px-4 py-2 text-sm hover:bg-white/10">
         Choose XML export

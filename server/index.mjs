@@ -11,6 +11,7 @@ import { createMicrosoftConnection } from './microsoft-email.mjs';
 import { createMediaHandler } from './media.mjs';
 import { createMarketingService } from './marketing.mjs';
 import { createContentBackups } from './content-backups.mjs';
+import { createReaSync } from './rea-sync.mjs';
 
 const app = express();
 const production = process.env.NODE_ENV === 'production';
@@ -42,6 +43,23 @@ app.all(['/api/content', '/api/admin/content', '/api/admin/backups'], async (req
     body: ['GET', 'HEAD'].includes(req.method) ? undefined : JSON.stringify(req.body),
   });
   const response = await content(request);
+  response.headers.forEach((value, key) => res.set(key, value));
+  res.status(response.status).send(await response.text());
+});
+const reaSync = createReaSync({
+  contentStore: createLocalContentStore(path.join(root, '.ere-data')),
+  statusStore: createLocalEnquiryStore(path.join(root, '.ere-data', 'rea-sync')),
+  backups: createContentBackups(createLocalEnquiryStore(path.join(root, '.ere-data', 'content-backups'))),
+  authorize: async () => null,
+  credentials: { clientId: process.env.REA_CLIENT_ID, clientSecret: process.env.REA_CLIENT_SECRET, agencyId: process.env.REA_AGENCY_ID || 'GYTOPA' },
+});
+app.all('/api/admin/rea-sync', async (req, res) => {
+  const request = new Request(`${req.protocol}://${req.get('host')}${req.originalUrl}`, {
+    method: req.method,
+    headers: Object.fromEntries(Object.entries(req.headers).filter(([key, value]) => typeof value === 'string' && key !== 'content-length')),
+    body: ['GET', 'HEAD'].includes(req.method) ? undefined : JSON.stringify(req.body),
+  });
+  const response = await reaSync.handle(request);
   response.headers.forEach((value, key) => res.set(key, value));
   res.status(response.status).send(await response.text());
 });
