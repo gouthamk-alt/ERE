@@ -84,7 +84,7 @@ export function IgniteImport({ onRefreshContent }: { onRefreshContent: () => Pro
     </div>
     <div className="border border-white/20 p-4 space-y-3 text-sm">
       <h3 className="font-bold">Direct REA connection</h3>
-      <p className="text-white/70">{apiStatus?.configured ? 'Partner credentials are configured.' : 'Add the REA Partner Client ID and Client Secret to Netlify to connect.'} {apiStatus?.status ? `Last check: ${new Date(apiStatus.status.at).toLocaleString('en-AU')} (${apiStatus.status.outcome}).` : 'No automatic check has run yet.'}</p>
+      <p className="text-white/70">{apiStatus?.configured ? 'Partner credential values are saved. Check the connection before syncing.' : 'Add the REA Partner Client ID and Client Secret to Netlify to connect.'} {apiStatus?.status ? `Last check: ${new Date(apiStatus.status.at).toLocaleString('en-AU')} (${apiStatus.status.outcome}).` : 'No automatic check has run yet.'}</p>
       {apiStatus?.status?.message && <p className="text-white/70">{apiStatus.status.message}</p>}
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={!apiStatus?.configured || apiBusy} onClick={() => void runApi('preview')} className="border border-white/50 px-4 py-2 disabled:opacity-50">{apiBusy ? 'Checking…' : 'Check REA now'}</button>
@@ -93,7 +93,7 @@ export function IgniteImport({ onRefreshContent }: { onRefreshContent: () => Pro
       {apiMessage && <p role="status">{apiMessage}</p>}
       {apiSummary && <p className="text-white/70">{apiSummary.sourceCount} REA records. {apiSummary.added.length} new. {apiSummary.changed.length} updated. {apiSummary.missing.length} absent from REA and left unchanged.</p>}
       {apiSummary && (apiSummary.added.length > 0 || apiSummary.changed.length > 0) && <details><summary className="cursor-pointer">Review listing changes</summary><ul className="mt-2 max-h-48 overflow-y-auto space-y-1 text-white/70">{apiSummary.added.map(item => <li key={item.id}>New: {item.address} ({item.status})</li>)}{apiSummary.changed.map(item => <li key={item.id}>{item.address}: {item.from} to {item.to}, {item.priceDisplay}</li>)}</ul></details>}
-      <p className="text-white/55">Daily automatic updates start only when REA_AUTO_SYNC is enabled in Netlify.</p>
+      <p className="text-white/55">Hourly automatic updates start only when REA_AUTO_SYNC is enabled in Netlify.</p>
     </div>
     <h3 className="text-sm font-bold">Upload an Ignite XML export</h3>
     <div className="flex flex-wrap items-center gap-3">
